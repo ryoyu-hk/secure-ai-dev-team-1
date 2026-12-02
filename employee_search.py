@@ -25,7 +25,11 @@ def search_employees(
     *,
     authorized_department_id: Any,
 ) -> dict[str, Any]:
-    """認可済みの自部署だけを検索し、氏名と業務メールだけを返す。"""
+    """認可済み部署内を検索し、氏名と業務用メールだけを返す。
+
+    authorized_department_id は、ログインユーザーの認証・認可結果から
+    サーバー側で取得した値を渡すこと。リクエスト値を直接渡さない。
+    """
 
     if authorized_department_id is None:
         return {"status": "NOT_AUTHORIZED", "employees": []}
@@ -52,14 +56,11 @@ def search_employees(
             rows = cursor.fetchall()
         finally:
             cursor.close()
-    except Exception as exc:
-        # 検索語や個人情報をログへ残さない。
+    except Exception:
+        # 検索値・部署情報・例外内容をログに含めない。
         logger.error(
             "employee_search_failed",
-            extra={
-                "event_code": "EMPLOYEE_SEARCH_FAILED",
-                "error_type": type(exc).__name__,
-            },
+            extra={"event_code": "EMPLOYEE_SEARCH_FAILED"},
         )
         return {"status": "SYSTEM_ERROR", "employees": []}
 
